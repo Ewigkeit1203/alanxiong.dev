@@ -1,20 +1,13 @@
 ---
+import DotPanel from '../components/DotPanel.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title="About" description="About Alan Xiong.">
-	<p class="eyebrow">About</p>
-	<h1>About</h1>
-	<p class="lede">This page is intentionally empty.</p>
-	<div class="blank about"></div>
+	<h1 data-dots data-quiet>About</h1>
+	<p class="lede" data-quiet>This page is intentionally empty.</p>
+
+	<div class="panels">
+		<DotPanel program="planet" hue={2} />
+	</div>
 </BaseLayout>
-
-<style>
-	.lede {
-		margin: 1rem 0 2rem;
-	}
-
-	.about {
-		min-height: 320px;
-	}
-</style>

@@ -27,6 +27,7 @@ import HeaderLink from './HeaderLink.astro';
 		background: rgba(246, 247, 251, 0.78);
 		backdrop-filter: blur(16px);
 		border-bottom: 1px solid rgba(228, 231, 238, 0.8);
+		view-transition-name: header;
 	}
 
 	.bar {
@@ -43,44 +44,104 @@ import HeaderLink from './HeaderLink.astro';
 		gap: 0.65rem;
 		text-decoration: none;
 		font-weight: 500;
+		white-space: nowrap;
 		letter-spacing: -0.03em;
 	}
 
+	/* Two dots that trade places on hover. */
 	.mark {
+		position: relative;
+		width: 22px;
+		height: 10px;
+	}
+
+	.mark::before,
+	.mark::after {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 0;
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
 		background: var(--ink);
-		box-shadow: 14px 0 0 -3px #5b7cfa;
+		transition: transform 0.45s var(--spring);
+	}
+
+	.mark::after {
+		background: rgb(var(--blue));
+		transform: translateX(12px) scale(0.6);
+	}
+
+	.brand:hover .mark::before {
+		transform: translateX(12px) scale(0.6);
+	}
+
+	.brand:hover .mark::after {
+		transform: none;
 	}
 
 	nav {
 		display: flex;
 		gap: 0.2rem;
+		margin-right: -0.75rem;
 	}
 
 	nav :global(a) {
-		padding: 0.45rem 0.75rem;
-		border-radius: 999px;
+		position: relative;
+		padding: 0.6rem 0.75rem;
 		text-decoration: none;
 		color: var(--muted);
 		font-size: 0.95rem;
+		transition: color 0.2s ease;
 	}
 
 	nav :global(a:hover),
 	nav :global(a.active) {
 		color: var(--ink);
-		background: rgba(255, 255, 255, 0.92);
 	}
 
-	nav :global(a.active) {
-		box-shadow: inset 0 0 0 1px var(--line-strong);
+	/* A row of dots prints in under the link; the active one slides between pages. */
+	nav :global(a::after),
+	nav :global(.here) {
+		position: absolute;
+		left: 0.75rem;
+		right: 0.75rem;
+		bottom: 0.3rem;
+		height: 4px;
+		background: radial-gradient(circle, currentColor 1.5px, transparent 2px) 0 0 / 6px 4px repeat-x;
+	}
+
+	nav :global(a::after) {
+		content: '';
+		clip-path: inset(0 100% 0 0);
+		transition: clip-path 0.3s steps(6);
+	}
+
+	nav :global(a:not(.active):hover::after) {
+		clip-path: inset(0);
+	}
+
+	nav :global(.here) {
+		color: rgb(var(--blue));
+		view-transition-name: nav-here;
 	}
 
 	@media (max-width: 640px) {
-		.bar {
-			flex-wrap: wrap;
-			padding: 0.85rem 0;
+		nav {
+			gap: 0;
+			margin-right: -0.5rem;
+		}
+
+		nav :global(a) {
+			padding-inline: 0.5rem;
+			font-size: 0.875rem;
+		}
+
+		nav :global(a::after),
+		nav :global(.here) {
+			left: 0.5rem;
+			right: 0.5rem;
 		}
 	}
 </style>

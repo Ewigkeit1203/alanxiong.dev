@@ -4,7 +4,7 @@ import type { HTMLAttributes } from 'astro/types';
 type Props = HTMLAttributes<'a'>;
 
 const { href, class: className, ...props } = Astro.props;
-const pathname = Astro.url.pathname.replace(import.meta.env.BASE_URL, '');
+const pathname = Astro.url.pathname;
 const normalized = pathname.endsWith('/') && pathname !== '/' ? pathname.slice(0, -1) : pathname;
 const hrefNorm = typeof href === 'string' && href.endsWith('/') && href !== '/' ? href.slice(0, -1) : href;
 const isActive =
@@ -14,4 +14,5 @@ const isActive =
 
 <a href={href} class:list={[className, { active: isActive }]} aria-current={isActive ? 'page' : undefined} {...props}>
 	<slot />
+	{isActive && <span class="here" aria-hidden="true" />}
 </a>

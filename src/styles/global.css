@@ -1,4 +1,14 @@
+/* Animatable dot radius for halftone fills. */
+@property --dot {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
 :root {
+	--blue: 91, 124, 250;
+	--blue-deep: #3d5be0;
+	--spring: cubic-bezier(0.3, 1.6, 0.5, 1);
 	--bg: #f6f7fb;
 	--bg-elev: #ffffff;
 	--ink: #121317;
@@ -6,8 +16,7 @@
 	--line: #e4e7ee;
 	--line-strong: #d3d8e2;
 	--chip: #eef1f6;
-	--shadow: 0 1px 2px rgba(18, 19, 23, 0.04), 0 10px 30px rgba(18, 19, 23, 0.04);
-	--font-body: "SF Mono", "SFMono-Regular", var(--font-geist-mono), ui-monospace, Menlo, Monaco, Consolas, monospace;
+	--font-body: var(--font-geist-mono), "SF Mono", "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, monospace;
 	--font-display: var(--font-body);
 	--header-h: 72px;
 	--radius: 22px;
@@ -40,7 +49,13 @@ body {
 }
 
 ::selection {
-	background: rgba(18, 19, 23, 0.1);
+	background: rgba(var(--blue), 0.25);
+}
+
+:focus-visible {
+	outline: 2px solid var(--blue-deep);
+	outline-offset: 3px;
+	border-radius: 4px;
 }
 
 a {
@@ -63,7 +78,37 @@ h3 {
 }
 
 h1 {
-	font-size: clamp(2.3rem, 6vw, 4.2rem);
+	width: fit-content;
+	margin-left: -0.03em;
+	font-size: clamp(5rem, 17cqi, 10rem);
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: 0;
+}
+
+/* The dot field draws these titles; the real text stays selectable underneath.
+   If the script never arrives, the text shows itself. */
+@media (scripting: enabled) {
+	h1[data-dots] {
+		color: transparent;
+		animation: title-fallback 0.3s 3s forwards;
+	}
+
+	h1[data-dots][data-live] {
+		animation: none;
+	}
+}
+
+@keyframes title-fallback {
+	to {
+		color: var(--ink);
+	}
+}
+
+@media print {
+	h1[data-dots] {
+		color: var(--ink);
+	}
 }
 
 h2 {
@@ -112,83 +157,92 @@ p {
 .wrap {
 	width: min(1120px, calc(100% - 2.5rem));
 	margin: 0 auto;
+	container-type: inline-size;
 }
 
 .page {
 	position: relative;
 	z-index: 1;
 	padding: 2.5rem 0 5rem;
-}
-
-.eyebrow {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.55rem;
-	margin-bottom: 1.1rem;
-	color: var(--muted);
-	font-size: 0.75rem;
-	letter-spacing: 0.12em;
-	text-transform: uppercase;
-}
-
-.eyebrow::before {
-	content: '';
-	width: 7px;
-	height: 7px;
-	border-radius: 50%;
-	background: var(--ink);
+	view-transition-name: page;
 }
 
 .lede {
+	width: fit-content;
 	max-width: 34rem;
+	margin-top: 1.25rem;
 	color: var(--muted);
 	font-size: 1.05rem;
 }
 
 .pill {
+	--fill: var(--ink);
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 0.4rem;
-	min-height: 44px;
-	padding: 0 1.15rem;
+	min-height: 46px;
+	padding: 0 1.4rem;
 	border-radius: 999px;
-	border: 1px solid transparent;
+	border: 1px solid var(--ink);
 	text-decoration: none;
 	font-size: 0.95rem;
-	transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+	transition: color 0.2s ease 0.08s, border-color 0.3s ease, transform 0.35s var(--spring);
 }
 
-.pill:hover {
-	transform: translateY(-1px);
+/* Halftone fill: a grid of dots that swells until it is solid. */
+.pill::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	--dot: 0px;
+	background: radial-gradient(circle, var(--fill) var(--dot), transparent calc(var(--dot) + 0.6px)) center / 7px 7px;
+	opacity: 0;
+	transition: --dot 0.38s ease-out, opacity 0.12s ease;
+}
+
+.pill:hover::before,
+.pill:focus-visible::before {
+	--dot: 5.2px;
+	opacity: 1;
+}
+
+.pill:focus-visible {
+	border-radius: 999px;
+}
+
+.pill:active {
+	transform: scale(0.95);
 }
 
 .pill-dark {
+	--fill: var(--blue-deep);
 	background: var(--ink);
 	color: white;
 }
 
+.pill-dark:hover {
+	border-color: var(--blue-deep);
+}
+
 .pill-light {
-	background: rgba(255, 255, 255, 0.72);
-	border-color: var(--line-strong);
+	background: var(--bg-elev);
 	color: var(--ink);
+}
+
+.pill-light:hover,
+.pill-light:focus-visible {
+	color: white;
 }
 
 .pill-row {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.7rem;
-	margin-top: 1.6rem;
-}
-
-.blank {
-	position: relative;
-	z-index: 2;
-	min-height: 220px;
-	border: 1px solid var(--line);
-	border-radius: var(--radius);
-	background: #ffffff;
-	box-shadow: var(--shadow);
+	margin-top: 2rem;
 }
 
 .grid-3 {
@@ -197,12 +251,27 @@ p {
 	gap: 1rem;
 }
 
+.panels {
+	margin-top: 2.5rem;
+}
+
 .hero {
 	min-height: calc(100vh - var(--header-h) - 8rem);
 	display: grid;
 	align-content: center;
 	justify-items: start;
 	padding: 3rem 0 4rem;
+}
+
+/* As wide as the column allows; wraps to two lines on small screens. */
+.hero h1 {
+	font-size: 16.4cqi;
+}
+
+@container (max-width: 640px) {
+	.hero h1 {
+		font-size: 31cqi;
+	}
 }
 
 @media (max-width: 860px) {
@@ -216,14 +285,55 @@ p {
 	}
 }
 
+/* Page changes: content fades, the dots carry the motion. */
+::view-transition-old(dot-field) {
+	display: none;
+}
+
+::view-transition-new(dot-field) {
+	animation: none;
+}
+
+::view-transition-old(page) {
+	animation: 0.12s ease-out both page-out;
+}
+
+::view-transition-new(page) {
+	animation: 0.35s ease-out 0.1s both page-in;
+}
+
+::view-transition-group(nav-here) {
+	animation-duration: 0.4s;
+	animation-timing-function: cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+
+@keyframes page-out {
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes page-in {
+	from {
+		opacity: 0;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	html {
 		scroll-behavior: auto;
 	}
 
-	.pill,
-	.pill:hover {
-		transition: none;
-		transform: none;
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		transition-delay: 0s !important;
+	}
+
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
 	}
 }

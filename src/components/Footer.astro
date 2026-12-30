@@ -1,13 +1,15 @@
 ---
-import { SITE_AUTHOR } from '../consts';
+import { PALETTE, SITE_AUTHOR } from '../consts';
 
 const year = new Date().getFullYear();
 ---
 
 <footer class="site-footer">
 	<div class="wrap row">
-		<span>© {year} {SITE_AUTHOR}</span>
-		<span class="symbols" aria-hidden="true">· · · · ·</span>
+		<span data-quiet>© {year} {SITE_AUTHOR}</span>
+		<span class="symbols" aria-hidden="true">
+			{PALETTE.map((rgb, i) => <i style={`--c: rgb(${rgb}); --i: ${i}`} />)}
+		</span>
 	</div>
 </footer>
 
@@ -29,6 +31,23 @@ const year = new Date().getFullYear();
 	}
 
 	.symbols {
-		letter-spacing: 0.42em;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+
+	.symbols i {
+		width: 5px;
+		height: 5px;
+		border-radius: 50%;
+		background: var(--muted);
+		transition:
+			background 0.2s ease calc(var(--i) * 45ms),
+			transform 0.4s var(--spring) calc(var(--i) * 45ms);
+	}
+
+	.row:hover .symbols i {
+		background: var(--c);
+		transform: scale(1.7);
 	}
 </style>

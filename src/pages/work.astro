@@ -1,29 +1,15 @@
 ---
+import DotPanel from '../components/DotPanel.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title="Work" description="Work by Alan Xiong.">
-	<p class="eyebrow">Work</p>
-	<h1>Work</h1>
-	<p class="lede">Empty slots for projects. Add pieces here when they are ready.</p>
+	<h1 data-dots data-quiet>Work</h1>
+	<p class="lede" data-quiet>Empty slots for projects. Add pieces here when they are ready.</p>
 
-	<div class="grid-3 slots">
-		<article class="blank slot"></article>
-		<article class="blank slot"></article>
-		<article class="blank slot"></article>
+	<div class="grid-3 panels">
+		<DotPanel program="life" hue={3} />
+		<DotPanel program="waves" hue={0} />
+		<DotPanel program="torus" hue={1} />
 	</div>
 </BaseLayout>
-
-<style>
-	.lede {
-		margin: 1rem 0 2rem;
-	}
-
-	.slots {
-		margin-top: 0.5rem;
-	}
-
-	.slot {
-		min-height: 240px;
-	}
-</style>
