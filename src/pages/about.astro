@@ -1,13 +1,81 @@
 ---
 import DotPanel from '../components/DotPanel.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { GITHUB_URL } from '../consts';
 ---
 
-<BaseLayout title="About" description="About Alan Xiong.">
+<BaseLayout title="About" description="Alan Xiong is a Computer Science student at UC Santa Cruz.">
 	<h1 data-dots data-quiet>About</h1>
-	<p class="lede" data-quiet>This page is intentionally empty.</p>
 
-	<div class="panels">
+	<div class="intro">
+		<div class="text">
+			<p class="lead" data-quiet>
+				I'm Alan Xiong, a Computer Science student at UC Santa Cruz. I'm interested in
+				artificial intelligence, software engineering, mathematics and digital art.
+			</p>
+			<div class="pill-row">
+				<a class="pill pill-dark" href="/work">See my work</a>
+				<a class="pill pill-light" href={GITHUB_URL}>GitHub</a>
+			</div>
+		</div>
 		<DotPanel program="planet" hue={2} />
 	</div>
+
+	<section>
+		<h2 data-quiet>Playground</h2>
+		<p class="lede" data-quiet>Three small programs, drawn in dots. Move your cursor through them.</p>
+		<div class="grid-3 toys">
+			<figure>
+				<DotPanel program="life" hue={3} />
+				<figcaption data-quiet>Conway's Game of Life</figcaption>
+			</figure>
+			<figure>
+				<DotPanel program="waves" hue={0} />
+				<figcaption data-quiet>Wave interference</figcaption>
+			</figure>
+			<figure>
+				<DotPanel program="torus" hue={1} />
+				<figcaption data-quiet>A donut, after donut.c</figcaption>
+			</figure>
+		</div>
+	</section>
 </BaseLayout>
+
+<style>
+	.intro {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+		align-items: center;
+		gap: 3rem;
+		margin-top: 2.5rem;
+	}
+
+	.lead {
+		font-size: 1.25rem;
+		line-height: 1.6;
+	}
+
+	section {
+		margin-top: 6rem;
+	}
+
+	.toys {
+		margin-top: 2rem;
+	}
+
+	figure {
+		margin: 0;
+	}
+
+	figcaption {
+		width: fit-content;
+		margin-top: 0.75rem;
+		color: var(--muted);
+	}
+
+	@media (max-width: 860px) {
+		.intro {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

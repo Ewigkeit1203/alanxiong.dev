@@ -15,6 +15,9 @@ import HeaderLink from './HeaderLink.astro';
 					<HeaderLink href={link.href}>{link.label}</HeaderLink>
 				))
 			}
+			<button class="theme" type="button" data-theme-toggle aria-label="Dark mode" aria-pressed="false">
+				<span aria-hidden="true"></span>
+			</button>
 		</nav>
 	</div>
 </header>
@@ -24,9 +27,9 @@ import HeaderLink from './HeaderLink.astro';
 		position: sticky;
 		top: 0;
 		z-index: 20;
-		background: rgba(246, 247, 251, 0.78);
+		background: color-mix(in srgb, var(--bg) 78%, transparent);
 		backdrop-filter: blur(16px);
-		border-bottom: 1px solid rgba(228, 231, 238, 0.8);
+		border-bottom: 1px solid var(--line);
 		view-transition-name: header;
 	}
 
@@ -69,7 +72,7 @@ import HeaderLink from './HeaderLink.astro';
 	}
 
 	.mark::after {
-		background: rgb(var(--blue));
+		background: var(--blue);
 		transform: translateX(12px) scale(0.6);
 	}
 
@@ -83,6 +86,7 @@ import HeaderLink from './HeaderLink.astro';
 
 	nav {
 		display: flex;
+		align-items: center;
 		gap: 0.2rem;
 		margin-right: -0.75rem;
 	}
@@ -123,8 +127,53 @@ import HeaderLink from './HeaderLink.astro';
 	}
 
 	nav :global(.here) {
-		color: rgb(var(--blue));
+		color: var(--blue);
 		view-transition-name: nav-here;
+	}
+
+	.theme {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--muted);
+		cursor: pointer;
+		transition: color 0.2s ease;
+	}
+
+	.theme:hover {
+		color: var(--ink);
+	}
+
+	/* A half-filled disc that turns over with the theme. */
+	.theme span {
+		width: 16px;
+		height: 16px;
+		border: 1.5px solid currentColor;
+		border-radius: 50%;
+		background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+		transition: transform 0.5s var(--spring);
+	}
+
+	.theme:hover span {
+		transform: rotate(45deg);
+	}
+
+	.theme[aria-pressed='true'] span {
+		transform: rotate(180deg);
+	}
+
+	.theme[aria-pressed='true']:hover span {
+		transform: rotate(225deg);
+	}
+
+	@media (scripting: none) {
+		.theme {
+			display: none;
+		}
 	}
 
 	@media (max-width: 640px) {
@@ -145,3 +194,7 @@ import HeaderLink from './HeaderLink.astro';
 		}
 	}
 </style>
+
+<script>
+	import '../scripts/theme';
+</script>

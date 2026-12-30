@@ -1,5 +1,7 @@
 /** Small dot-matrix displays. Each program only decides how bright every cell is (0–1). */
 import { PALETTE } from '../consts';
+import { face, graph, soup, sudoku, whale } from './covers';
+import { isDark, onTheme } from './theme';
 
 interface Grid {
 	cols: number;
@@ -15,7 +17,7 @@ interface Pointer {
 	on: boolean;
 }
 
-type Program = (grid: Grid) => (time: number, pointer: Pointer) => void;
+export type Program = (grid: Grid) => (time: number, pointer: Pointer) => void;
 
 /** Conway's Game of Life. The pointer draws live cells. */
 const life: Program = ({ cols, rows, out }) => {
@@ -192,16 +194,20 @@ const planet: Program = ({ cols, rows, out }) => {
 	};
 };
 
-const programs: Record<string, Program> = { life, waves, torus, rule, planet };
+const programs: Record<string, Program> = {
+	life, waves, torus, rule, planet, whale, graph, soup, face, sudoku,
+};
 
 function mount(canvas: HTMLCanvasElement): () => void {
-	const program = programs[canvas.dataset.program ?? ''];
 	const ctx = canvas.getContext('2d');
 	const host = canvas.parentElement;
-	if (!program || !ctx || !host) return () => {};
+	if (!ctx || !host) return () => {};
 
-	const gap = 9;
-	const hue = PALETTE[Number(canvas.dataset.hue ?? 0) % PALETTE.length];
+	const chosen = () => programs[canvas.dataset.program ?? ''] ?? life;
+	const chosenHue = () => PALETTE[Number(canvas.dataset.hue ?? 0) % PALETTE.length].split(',').map(Number);
+	const hue = chosenHue();
+	/** Bigger displays get bigger dots, so pictures keep about the same resolution. */
+	let gap = 9;
 	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 	const pointer: Pointer = { x: 0, y: 0, on: false };
 	let grid: Grid = { cols: 0, rows: 0, out: new Float32Array() };
@@ -215,6 +221,8 @@ function mount(canvas: HTMLCanvasElement): () => void {
 		ctx!.clearRect(0, 0, width, height);
 		const { cols, rows, out } = grid;
 		const still = reduced.matches;
+		const size = gap / 9;
+		chosenHue().forEach((v, i) => (hue[i] += (v - hue[i]) * (still ? 1 : 0.1)));
 		const off = new Path2D();
 		const on = new Path2D();
 		for (let y = 0; y < rows; y++) {
@@ -223,16 +231,16 @@ function mount(canvas: HTMLCanvasElement): () => void {
 				// Cells switch on faster than they fade, like phosphor.
 				const v = (shown[i] += (out[i] - shown[i]) * (still ? 1 : out[i] > shown[i] ? 0.3 : 0.12));
 				const path = v > 0.07 ? on : off;
-				const r = 0.9 + v * 3;
+				const r = (0.9 + v * 3) * size;
 				const px = ox + x * gap;
 				const py = oy + y * gap;
 				path.moveTo(px + r, py);
 				path.arc(px, py, r, 0, 6.2832);
 			}
 		}
-		ctx!.fillStyle = 'rgba(176,182,194,0.5)';
+		ctx!.fillStyle = isDark() ? 'rgba(78,85,102,0.5)' : 'rgba(176,182,194,0.5)';
 		ctx!.fill(off);
-		ctx!.fillStyle = `rgb(${hue})`;
+		ctx!.fillStyle = `rgb(${hue.map(Math.round)})`;
 		ctx!.fill(on);
 	}
 
@@ -259,6 +267,7 @@ function mount(canvas: HTMLCanvasElement): () => void {
 		canvas.width = Math.round(width * dpr);
 		canvas.height = Math.round(height * dpr);
 		ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+		gap = Math.max(6.5, Math.min(width, height) / 36);
 		const cols = Math.floor((width - 28) / gap);
 		const rows = Math.floor((height - 28) / gap);
 		ox = (width - (cols - 1) * gap) / 2;
@@ -266,7 +275,7 @@ function mount(canvas: HTMLCanvasElement): () => void {
 		if (cols !== grid.cols || rows !== grid.rows) {
 			grid = { cols, rows, out: new Float32Array(cols * rows) };
 			shown = new Float32Array(cols * rows);
-			run = program(grid);
+			run = chosen()(grid);
 		}
 		run(time, pointer);
 		draw();
@@ -288,6 +297,17 @@ function mount(canvas: HTMLCanvasElement): () => void {
 	host.addEventListener('pointercancel', leave);
 	reduced.addEventListener('change', motion);
 
+	// Changing data-program redraws the display in place, dot by dot.
+	const swaps = new MutationObserver(() => {
+		if (!grid.cols) return;
+		run = chosen()(grid);
+		if (reduced.matches) {
+			run(time, pointer);
+			draw();
+		}
+	});
+	swaps.observe(canvas, { attributeFilter: ['data-program'] });
+	const offTheme = onTheme(draw);
 	const sizes = new ResizeObserver(resize);
 	sizes.observe(host);
 	const views = new IntersectionObserver(([entry]) => {
@@ -303,6 +323,8 @@ function mount(canvas: HTMLCanvasElement): () => void {
 	return () => {
 		visible = false;
 		cancelAnimationFrame(raf);
+		swaps.disconnect();
+		offTheme();
 		sizes.disconnect();
 		views.disconnect();
 		reduced.removeEventListener('change', motion);

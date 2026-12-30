@@ -1,10 +1,12 @@
 export const SITE_TITLE = 'Alan Xiong';
-export const SITE_DESCRIPTION = 'Personal site of Alan Xiong.';
+export const SITE_DESCRIPTION = 'Alan Xiong is a Computer Science student at UC Santa Cruz, working on AI, software, mathematics and digital art.';
 export const SITE_AUTHOR = 'Alan Xiong';
+
+export const GITHUB_URL = 'https://github.com/Ewigkeit1203';
 
 export const NAV_LINKS = [
 	{ href: '/work', label: 'Work' },
-	{ href: '/notes', label: 'Notes' },
+	{ href: '/notes', label: 'Blogs' },
 	{ href: '/about', label: 'About' },
 ] as const;
 

@@ -1,5 +1,5 @@
 ---
-import { PALETTE, SITE_AUTHOR } from '../consts';
+import { GITHUB_URL, PALETTE, SITE_AUTHOR } from '../consts';
 
 const year = new Date().getFullYear();
 ---
@@ -7,6 +7,7 @@ const year = new Date().getFullYear();
 <footer class="site-footer">
 	<div class="wrap row">
 		<span data-quiet>© {year} {SITE_AUTHOR}</span>
+		<a href={GITHUB_URL} data-quiet>GitHub</a>
 		<span class="symbols" aria-hidden="true">
 			{PALETTE.map((rgb, i) => <i style={`--c: rgb(${rgb}); --i: ${i}`} />)}
 		</span>
@@ -20,6 +21,15 @@ const year = new Date().getFullYear();
 		padding: 1.4rem 0 1.8rem;
 		color: var(--muted);
 		font-size: 0.88rem;
+	}
+
+	a {
+		text-underline-offset: 0.3em;
+		text-decoration-thickness: 1px;
+	}
+
+	a:hover {
+		color: var(--ink);
 	}
 
 	.row {

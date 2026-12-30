@@ -6,6 +6,8 @@
  *   travel to the next page's title.
  */
 import { PALETTE } from '../consts';
+import { colourAt, sheenAt } from './spectrum';
+import { isDark, onTheme } from './theme';
 
 const GAP = 26;
 const FIELD_R = 1.7;
@@ -14,8 +16,8 @@ const STEP = 1 / 120;
 const RIPPLE_SPEED = 760;
 const RIPPLE_LIFE = 1.7;
 const RIPPLE_WIDTH = 70;
-const INK = [18, 19, 23];
-const REST = [176, 182, 194];
+const REST_LIGHT = [176, 182, 194];
+const REST_DARK = [78, 85, 102];
 const HUES = PALETTE.map((c) => c.split(',').map(Number));
 
 interface Dot {
@@ -29,7 +31,7 @@ interface Dot {
 	r: number;
 	/** Target radius; glyph dots with 0 are on their way out. */
 	tr: number;
-	/** 0 = resting colour, 1 = full hue. */
+	/** 0 = at rest, 1 = fully excited (travelling, or near the pointer or a ripple). */
 	mix: number;
 	hue: number;
 	/** Seconds to wait before heading for a new home. */
@@ -68,6 +70,7 @@ export function startField(canvas: HTMLCanvasElement) {
 	let raf = 0;
 	let layoutId = 0;
 	let titleKey = '';
+	let dark = isDark();
 
 	const makeDot = (x: number, y: number, hue: number): Dot => ({
 		hx: x, hy: y, x, y, vx: 0, vy: 0, r: 0, tr: FIELD_R, mix: 0, hue, wait: 0,
@@ -190,8 +193,6 @@ export function startField(canvas: HTMLCanvasElement) {
 			if (isNew) {
 				dot.mix = 1;
 				dot.wait = (p.x / Math.max(width, 1)) * 0.28 + Math.random() * 0.12;
-			} else {
-				dot.wait = 0;
 			}
 			dot.hx = p.x;
 			dot.hy = p.y;
@@ -228,6 +229,18 @@ export function startField(canvas: HTMLCanvasElement) {
 			);
 			dot.tr = hidden ? 0 : FIELD_R;
 		}
+	}
+
+	/** Text can rewrap after layout (late fonts, narrow windows) and move the title. */
+	let settled = false;
+	const shifts = new ResizeObserver(() => {
+		if (settled) layout();
+		settled = true;
+	});
+	function watchText() {
+		settled = false;
+		shifts.disconnect();
+		document.querySelectorAll('[data-quiet]').forEach((el) => shifts.observe(el));
 	}
 
 	async function layout() {
@@ -268,7 +281,7 @@ export function startField(canvas: HTMLCanvasElement) {
 
 		let heat = 0;
 		if (isGlyph) {
-			// In colour while travelling, ink on arrival.
+			// Excited while travelling, calm on arrival.
 			const away = Math.abs(dot.hx - dot.x) + Math.abs(dot.hy - dot.y);
 			heat = Math.min(1, Math.max(0, away - 4) / 40);
 		}
@@ -329,38 +342,49 @@ export function startField(canvas: HTMLCanvasElement) {
 		}
 	}
 
-	function drawSet(dots: Dot[], base: number[], isGlyph: boolean) {
+	function drawGlyphs() {
 		const c = ctx!;
-		const sy = isGlyph ? scroll : 0;
 		const still = reduced.matches;
+		for (const d of glyphs) {
+			if (d.r < 0.12) continue;
+			const sheen = still ? 0 : sheenAt(d.x, d.y, time);
+			c.fillStyle = colourAt(d.x, d.y, time, Math.max(sheen, d.mix), dark, width);
+			c.beginPath();
+			c.arc(d.x, d.y - scroll, d.r * (1 + sheen * 0.1 + d.mix * 0.12), 0, 6.2832);
+			c.fill();
+		}
+	}
+
+	function drawField() {
+		const c = ctx!;
+		const still = reduced.matches;
+		const rest = dark ? REST_DARK : REST_LIGHT;
 		// Resting dots share one path; only coloured ones need their own fill.
 		const lit: Dot[] = [];
 		c.beginPath();
-		for (const d of dots) {
+		for (const d of field) {
 			if (d.r < 0.12) continue;
 			if (d.mix > 0.02) {
 				lit.push(d);
 				continue;
 			}
 			let r = d.r;
-			if (!isGlyph && !still) {
+			if (!still) {
 				r *= 1 + 0.16 * (Math.sin(d.hx * 0.008 + time * 0.7) + Math.sin(d.hy * 0.011 - time * 0.5)
 					+ Math.sin((d.hx + d.hy) * 0.006 + time * 0.35));
 			}
-			const y = d.y - sy;
-			c.moveTo(d.x + r, y);
-			c.arc(d.x, y, r, 0, 6.2832);
+			c.moveTo(d.x + r, d.y);
+			c.arc(d.x, d.y, r, 0, 6.2832);
 		}
-		c.fillStyle = isGlyph ? `rgb(${INK})` : `rgba(${REST},0.62)`;
+		c.fillStyle = `rgba(${rest},0.62)`;
 		c.fill();
 
 		for (const d of lit) {
 			const m = d.mix;
 			const hue = HUES[d.hue];
-			const r = d.r * (1 + m * (isGlyph ? 0.12 : 0.95));
-			c.fillStyle = `rgba(${base.map((v, i) => Math.round(v + (hue[i] - v) * m))},${isGlyph ? 1 : 0.62 + m * 0.35})`;
+			c.fillStyle = `rgba(${rest.map((v, i) => Math.round(v + (hue[i] - v) * m))},${0.62 + m * 0.35})`;
 			c.beginPath();
-			c.arc(d.x, d.y - sy, r, 0, 6.2832);
+			c.arc(d.x, d.y, d.r * (1 + m * 0.95), 0, 6.2832);
 			c.fill();
 		}
 	}
@@ -371,8 +395,8 @@ export function startField(canvas: HTMLCanvasElement) {
 		last = now;
 		if (!reduced.matches) tick(dt);
 		ctx!.clearRect(0, 0, width, height);
-		drawSet(field, REST, false);
-		drawSet(glyphs, INK, true);
+		drawField();
+		drawGlyphs();
 		if (!reduced.matches && !document.hidden) raf = requestAnimationFrame(frame);
 	}
 
@@ -405,8 +429,13 @@ export function startField(canvas: HTMLCanvasElement) {
 	window.addEventListener('pointercancel', release);
 
 	window.addEventListener('scroll', () => {
+		const moved = Math.max(-70, Math.min(70, window.scrollY - scroll));
 		scroll = window.scrollY;
 		measureQuiet();
+		// The grid is dragged a little by the page, each dot by its own amount, then springs back.
+		if (!reduced.matches) {
+			for (const d of field) d.y -= moved * (0.12 + 0.2 * Math.abs(Math.sin(d.hx * 12.9 + d.hy * 78.2)));
+		}
 		if (reduced.matches) {
 			settle();
 			wake();
@@ -414,7 +443,16 @@ export function startField(canvas: HTMLCanvasElement) {
 	}, { passive: true });
 	document.addEventListener('visibilitychange', () => !document.hidden && wake());
 	reduced.addEventListener('change', () => layout());
+	onTheme(() => {
+		dark = isDark();
+		wake();
+	});
 	window.addEventListener('resize', () => layout());
-	document.addEventListener('astro:after-swap', () => layout());
+	document.addEventListener('astro:after-swap', () => {
+		watchText();
+		layout();
+	});
+	document.fonts.ready.then(() => layout());
+	watchText();
 	layout();
 }

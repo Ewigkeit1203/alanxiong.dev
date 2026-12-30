@@ -1,7 +1,9 @@
 ---
+import type { Project } from '../projects';
+
 interface Props {
 	/** Which program the display runs. See src/scripts/panels.ts. */
-	program: 'life' | 'waves' | 'torus' | 'rule' | 'planet';
+	program: 'life' | 'waves' | 'torus' | 'rule' | 'planet' | Project['cover'];
 	/** Index into PALETTE. */
 	hue?: number;
 	class?: string;

@@ -10,6 +10,15 @@ export default defineConfig({
 	fonts: [
 		{
 			provider: fontProviders.fontsource(),
+			name: 'Geist',
+			cssVariable: '--font-geist',
+			weights: [700],
+			styles: ['normal'],
+			subsets: ['latin'],
+			fallbacks: ['system-ui', 'sans-serif'],
+		},
+		{
+			provider: fontProviders.fontsource(),
 			name: 'Geist Mono',
 			cssVariable: '--font-geist-mono',
 			weights: [400, 500, 600],

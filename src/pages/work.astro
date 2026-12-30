@@ -1,15 +1,124 @@
 ---
 import DotPanel from '../components/DotPanel.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { PROJECTS } from '../projects';
+
+const first = PROJECTS.at(0);
 ---
 
 <BaseLayout title="Work" description="Work by Alan Xiong.">
 	<h1 data-dots data-quiet>Work</h1>
-	<p class="lede" data-quiet>Empty slots for projects. Add pieces here when they are ready.</p>
+	<p class="lede" data-quiet>Projects are on their way.</p>
 
-	<div class="grid-3 panels">
-		<DotPanel program="life" hue={3} />
-		<DotPanel program="waves" hue={0} />
-		<DotPanel program="torus" hue={1} />
-	</div>
+	{first && (
+		<div class="stage">
+			<div class="display" data-display>
+				<DotPanel program={first.cover} hue={first.hue} class="screen" />
+			</div>
+			<div class="list">
+				{PROJECTS.map((p, i) => (
+					<article id={p.slug} data-project data-cover={p.cover} data-hue={p.hue} class:list={{ current: i === 0 }}>
+						<div data-quiet>
+							<p class="meta">{p.date} · {p.stack}</p>
+							<h2>{p.name}</h2>
+							<p class="about">{p.description}</p>
+							<a class="pill pill-light" href={p.url} aria-label={`${p.name} on GitHub`}>View on GitHub</a>
+						</div>
+					</article>
+				))}
+			</div>
+		</div>
+	)}
 </BaseLayout>
+
+<script>
+	let watcher: IntersectionObserver | undefined;
+
+	// The pinned display shows whichever project crosses a line just below mid-screen.
+	document.addEventListener('astro:page-load', () => {
+		watcher?.disconnect();
+		const canvas = document.querySelector<HTMLCanvasElement>('[data-display] canvas');
+		const projects = [...document.querySelectorAll<HTMLElement>('[data-project]')];
+		if (!canvas || !projects.length) return;
+		watcher = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (!entry.isIntersecting) continue;
+					const el = entry.target as HTMLElement;
+					projects.forEach((p) => p.classList.toggle('current', p === el));
+					if (canvas.dataset.program === el.dataset.cover) continue;
+					canvas.dataset.hue = el.dataset.hue;
+					canvas.dataset.program = el.dataset.cover;
+				}
+			},
+			{ rootMargin: '-62% 0px -38% 0px' },
+		);
+		projects.forEach((p) => watcher!.observe(p));
+	});
+</script>
+
+<style>
+	.stage {
+		display: grid;
+		grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+		gap: 4rem;
+		margin-top: 2.5rem;
+	}
+
+	.display {
+		position: sticky;
+		top: calc(var(--header-h) + 1.5rem);
+		height: min(560px, calc(100svh - var(--header-h) - 3rem));
+	}
+
+	.display :global(.screen) {
+		height: 100%;
+		min-height: 0;
+	}
+
+	article {
+		display: grid;
+		align-content: center;
+		min-height: min(560px, calc(100svh - var(--header-h) - 3rem));
+		scroll-margin-top: calc(var(--header-h) + 1.5rem);
+	}
+
+	.meta {
+		color: var(--muted);
+		font-size: 0.88rem;
+	}
+
+	h2 {
+		margin: 0.5rem 0 1rem;
+		color: var(--muted);
+		transition: color 0.3s ease;
+	}
+
+	.current h2 {
+		color: var(--ink);
+	}
+
+	.about {
+		margin-bottom: 1.6rem;
+	}
+
+	@media (max-width: 860px) {
+		.stage {
+			display: block;
+		}
+
+		/* The display stays pinned under the header while projects pass beneath it. */
+		.display {
+			top: var(--header-h);
+			z-index: 2;
+			height: 36svh;
+			padding-block: 0.75rem;
+			background: var(--bg);
+		}
+
+		article {
+			min-height: 56svh;
+			scroll-margin-top: calc(var(--header-h) + 36svh);
+		}
+	}
+</style>
