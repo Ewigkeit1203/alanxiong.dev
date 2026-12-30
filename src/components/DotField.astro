@@ -1,0 +1,155 @@
+---
+---
+
+<canvas class="field" id="dot-field" aria-hidden="true"></canvas>
+
+<script>
+	const canvas = document.getElementById('dot-field');
+	if (canvas instanceof HTMLCanvasElement) {
+		const ctx = canvas.getContext('2d');
+		const pointer = { x: -9999, y: -9999, active: false };
+		const rest = { r: 176, g: 182, b: 194 };
+		const palette = [
+			{ r: 91, g: 124, b: 250 },
+			{ r: 217, g: 107, b: 107 },
+			{ r: 212, g: 160, b: 23 },
+			{ r: 58, g: 163, b: 122 },
+			{ r: 139, g: 108, b: 207 },
+		];
+
+		type Dot = {
+			x: number;
+			y: number;
+			scale: number;
+			mix: number;
+			hue: { r: number; g: number; b: number };
+		};
+
+		let dots: Dot[] = [];
+		let width = 0;
+		let height = 0;
+		let raf = 0;
+		const gap = 26;
+		const radius = 132;
+		const baseSize = 1.7;
+
+		const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+		const resize = () => {
+			width = window.innerWidth;
+			height = window.innerHeight;
+			const dpr = Math.min(window.devicePixelRatio || 1, 2);
+			canvas.width = Math.floor(width * dpr);
+			canvas.height = Math.floor(height * dpr);
+			canvas.style.width = `${width}px`;
+			canvas.style.height = `${height}px`;
+			ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+			spawn();
+		};
+
+		const spawn = () => {
+			dots = [];
+			const cols = Math.ceil(width / gap) + 1;
+			const rows = Math.ceil(height / gap) + 1;
+			const offsetX = (width - (cols - 1) * gap) / 2;
+			const offsetY = (height - (rows - 1) * gap) / 2;
+
+			for (let row = 0; row < rows; row += 1) {
+				for (let col = 0; col < cols; col += 1) {
+					dots.push({
+						x: offsetX + col * gap,
+						y: offsetY + row * gap,
+						scale: 1,
+						mix: 0,
+						hue: palette[(row + col) % palette.length],
+					});
+				}
+			}
+		};
+
+		const step = () => {
+			if (!ctx) return;
+			ctx.clearRect(0, 0, width, height);
+
+			for (const dot of dots) {
+				let targetMix = 0;
+				if (pointer.active) {
+					const dist = Math.hypot(dot.x - pointer.x, dot.y - pointer.y);
+					if (dist < radius) {
+						const t = 1 - dist / radius;
+						targetMix = t * t * (3 - 2 * t);
+					}
+				}
+
+				dot.mix = lerp(dot.mix, targetMix, 0.18);
+				dot.scale = lerp(dot.scale, 1 + dot.mix * 1.05, 0.2);
+
+				const r = Math.round(lerp(rest.r, dot.hue.r, dot.mix));
+				const g = Math.round(lerp(rest.g, dot.hue.g, dot.mix));
+				const b = Math.round(lerp(rest.b, dot.hue.b, dot.mix));
+
+				ctx.beginPath();
+				ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${0.5 + dot.mix * 0.45})`;
+				ctx.arc(dot.x, dot.y, baseSize * dot.scale, 0, Math.PI * 2);
+				ctx.fill();
+			}
+
+			raf = requestAnimationFrame(step);
+		};
+
+		const setPointer = (x: number, y: number) => {
+			pointer.x = x;
+			pointer.y = y;
+			pointer.active = true;
+		};
+
+		const clearPointer = () => {
+			pointer.active = false;
+		};
+
+		const onPointerMove = (event: PointerEvent) => {
+			setPointer(event.clientX, event.clientY);
+		};
+
+		const onTouchMove = (event: TouchEvent) => {
+			const touch = event.touches[0];
+			if (touch) setPointer(touch.clientX, touch.clientY);
+		};
+
+		resize();
+		step();
+		window.addEventListener('resize', resize);
+		window.addEventListener('pointermove', onPointerMove);
+		window.addEventListener('pointerdown', onPointerMove);
+		window.addEventListener('pointerleave', clearPointer);
+		window.addEventListener('pointerup', clearPointer);
+		window.addEventListener('pointercancel', clearPointer);
+		window.addEventListener('touchmove', onTouchMove, { passive: true });
+		window.addEventListener('touchend', clearPointer);
+
+		document.addEventListener(
+			'astro:before-swap',
+			() => {
+				cancelAnimationFrame(raf);
+				window.removeEventListener('resize', resize);
+				window.removeEventListener('pointermove', onPointerMove);
+				window.removeEventListener('pointerdown', onPointerMove);
+				window.removeEventListener('pointerleave', clearPointer);
+				window.removeEventListener('pointerup', clearPointer);
+				window.removeEventListener('pointercancel', clearPointer);
+				window.removeEventListener('touchmove', onTouchMove);
+				window.removeEventListener('touchend', clearPointer);
+			},
+			{ once: true },
+		);
+	}
+</script>
+
+<style>
+	.field {
+		position: fixed;
+		inset: 0;
+		z-index: 0;
+		pointer-events: none;
+	}
+</style>

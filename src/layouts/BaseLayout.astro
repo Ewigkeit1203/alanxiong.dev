@@ -1,0 +1,33 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import DotField from '../components/DotField.astro';
+
+interface Props {
+	title: string;
+	description: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={title} description={description} />
+	</head>
+	<body>
+		<a class="skip-link" href="#content">Skip to content</a>
+		<DotField />
+		<div class="shell">
+			<Header />
+			<main id="content" class="page">
+				<div class="wrap">
+					<slot />
+				</div>
+			</main>
+			<Footer />
+		</div>
+	</body>
+</html>
